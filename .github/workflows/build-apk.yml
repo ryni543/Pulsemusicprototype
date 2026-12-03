@@ -1,28 +1,16 @@
-name: Build Debug APK
-
-on:
-  push:
-    branches: [ "main" ]
-  workflow_dispatch:
-
-jobs:
-  build:
-    runs-on: ubuntu-latest
-
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
       - name: Extract project ZIP
         run: |
           if [ -f "PulseMusicApp_Complete.zip" ]; then
             unzip -o PulseMusicApp_Complete.zip -d .
-          elif [ -f "PulseMusicApp_Complete_v3_ready.zip" ]; then
-            unzip -o PulseMusicApp_Complete_v3_ready.zip -d .
           fi
 
-      - name: Patch Kotlin files before build
+      - name: Patch XML and Kotlin files before build
         run: |
+          xml="app/src/main/res/layout/activity_main.xml"
+          if [ -f "$xml" ]; then
+            sed -i 's/android:layout_constraint/app:layout_constraint/g; s/android:singleSelection/app:singleSelection/g' "$xml"
+          fi
+
           f1="app/src/main/java/com/pulsemusic/app/data/OnlineMusicService.kt"
           if [ -f "$f1" ]; then
             sed -i 's/\[\^a-zA-Z0-9._\\- \]/[^a-zA-Z0-9._ -]/g' "$f1"
@@ -32,24 +20,3 @@ jobs:
           if [ -f "$f2" ]; then
             sed -i 's/AudioDeviceInfo\.TYPE_BLUETOOTH_BLE/AudioDeviceInfo.TYPE_BLUETOOTH_A2DP/g' "$f2"
           fi
-
-      - name: Set up JDK 17
-        uses: actions/setup-java@v4
-        with:
-          java-version: '17'
-          distribution: 'temurin'
-
-      - name: Build Debug APK
-        run: |
-          if [ -f "./gradlew" ]; then
-            chmod +x ./gradlew
-            ./gradlew assembleDebug
-          else
-            gradle assembleDebug --no-daemon
-          fi
-
-      - name: Upload APK Artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: pulse-music-debug-apk
-          path: app/build/outputs/apk/debug/*.apk
