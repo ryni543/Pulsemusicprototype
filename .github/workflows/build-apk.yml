@@ -10,50 +10,26 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout code
+      - name: Clean & Checkout code
         uses: actions/checkout@v4
-
-      - name: Extract project ZIP
-        run: |
-          mkdir -p extracted_proj
-          unzip -o "PulseMusic-Android (1).zip" -d extracted_proj
-
-      - name: Fix unsupported escape sequence in MusicRepository.kt
-        run: |
-          python3 - << 'EOF'
-          from pathlib import Path
-          import re
-
-          for path in Path("extracted_proj").rglob("MusicRepository.kt"):
-              text = path.read_text(encoding="utf-8", errors="replace")
-              # Mengganti backslash tunggal yang bukan escape valid Kotlin menjadi ganda (\\)
-              fixed = re.sub(r'(?<!\\)\\(?![\\tnr"\'$bfu])', r'\\\\', text)
-              if fixed != text:
-                  path.write_text(fixed, encoding="utf-8")
-                  print(f"Updated: {path}")
-          EOF
+        with:
+          clean: true
 
       - name: Set up JDK 17
         uses: actions/setup-java@v5
         with:
           java-version: '17'
           distribution: 'temurin'
-          cache: 'gradle'
 
-      - name: Build Debug APK
-        run: |
-          PROJ_DIR=$(find extracted_proj -name "gradlew" -o -name "settings.gradle.kts" | head -n 1 | xargs dirname)
-          echo "Using project dir: $PROJ_DIR"
-          cd "$PROJ_DIR"
-          if [ -f "./gradlew" ]; then
-            chmod +x ./gradlew
-            ./gradlew assembleDebug
-          else
-            gradle assembleDebug
-          fi
+      - name: Grant execute permission for gradlew
+        run: chmod +x gradlew
+
+      - name: Build Debug APK (No Cache)
+        run: ./gradlew clean assembleDebug --no-build-cache
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
           name: pulse-music-debug-apk
-          path: "**/build/outputs/apk/debug/*.apk"
+          path: app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
