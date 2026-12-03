@@ -1,23 +1,24 @@
 name: Build Debug APK
 
 on:
-  workflow_dispatch:
   push:
-    branches:
-      - main
+    branches: [ "main" ]
+  workflow_dispatch:
 
 jobs:
   build:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout code
+      - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Extract PulseMusicApp_Complete.zip if needed
+      - name: Extract project ZIP
         run: |
-          if [ ! -f "./settings.gradle.kts" ] && [ -f "./PulseMusicApp_Complete.zip" ]; then
+          if [ -f "PulseMusicApp_Complete.zip" ]; then
             unzip -o PulseMusicApp_Complete.zip -d .
+          elif [ -f "PulseMusicApp_Complete_v3_ready.zip" ]; then
+            unzip -o PulseMusicApp_Complete_v3_ready.zip -d .
           fi
 
       - name: Patch Kotlin files before build
