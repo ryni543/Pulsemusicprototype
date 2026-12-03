@@ -17,7 +17,21 @@ jobs:
         run: |
           mkdir -p extracted_proj
           unzip -o "PulseMusic-Android (1).zip" -d extracted_proj
-          ls -la extracted_proj
+
+      - name: Fix unsupported escape sequence in MusicRepository.kt
+        run: |
+          python3 - << 'EOF'
+          from pathlib import Path
+          import re
+
+          for path in Path("extracted_proj").rglob("MusicRepository.kt"):
+              text = path.read_text(encoding="utf-8", errors="replace")
+              # Mengganti backslash tunggal yang bukan escape valid Kotlin menjadi ganda (\\)
+              fixed = re.sub(r'(?<!\\)\\(?![\\tnr"\'$bfu])', r'\\\\', text)
+              if fixed != text:
+                  path.write_text(fixed, encoding="utf-8")
+                  print(f"Updated: {path}")
+          EOF
 
       - name: Set up JDK 17
         uses: actions/setup-java@v5
