@@ -22,21 +22,15 @@ jobs:
 
       - name: Patch Kotlin files before build
         run: |
-          python3 - << 'EOF'
-          import os
+          f1="app/src/main/java/com/pulsemusic/app/data/OnlineMusicService.kt"
+          if [ -f "$f1" ]; then
+            sed -i 's/\[\^a-zA-Z0-9._\\- \]/[^a-zA-Z0-9._ -]/g' "$f1"
+          fi
 
-          p1 = "app/src/main/java/com/pulsemusic/app/data/OnlineMusicService.kt"
-          if os.path.exists(p1):
-              s = open(p1, encoding="utf-8").read()
-              s = s.replace("[^a-zA-Z0-9._\\- ]", "[^a-zA-Z0-9._ -]")
-              open(p1, "w", encoding="utf-8").write(s)
-
-          p2 = "app/src/main/java/com/pulsemusic/app/player/PlayerController.kt"
-          if os.path.exists(p2):
-              s = open(p2, encoding="utf-8").read()
-              s = s.replace("AudioDeviceInfo.TYPE_BLUETOOTH_BLE", "AudioDeviceInfo.TYPE_BLUETOOTH_A2DP")
-              open(p2, "w", encoding="utf-8").write(s)
-          EOF
+          f2="app/src/main/java/com/pulsemusic/app/player/PlayerController.kt"
+          if [ -f "$f2" ]; then
+            sed -i 's/AudioDeviceInfo\.TYPE_BLUETOOTH_BLE/AudioDeviceInfo.TYPE_BLUETOOTH_A2DP/g' "$f2"
+          fi
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
