@@ -14,28 +14,50 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Extract PulseMusicApp_Complete.zip
+      - name: Extract and patch project files
         run: |
           if [ -f "PulseMusicApp_Complete.zip" ]; then
             unzip -o PulseMusicApp_Complete.zip -d .
           fi
 
-      - name: Patch XML and Kotlin files before build
-        run: |
-          xml="app/src/main/res/layout/activity_main.xml"
-          if [ -f "$xml" ]; then
-            sed -i 's/android:layout_constraint/app:layout_constraint/g; s/android:singleSelection/app:singleSelection/g' "$xml"
-          fi
+          python3 - << 'EOF'
+          import glob, os
 
-          f1="app/src/main/java/com/pulsemusic/app/data/OnlineMusicService.kt"
-          if [ -f "$f1" ]; then
-            sed -i 's/\[\^a-zA-Z0-9._\\- \]/[^a-zA-Z0-9._ -]/g' "$f1"
-          fi
+          # Jika ZIP membungkus proyek di dalam satu subfolder, salin isinya ke root kerja
+          for sub in glob.glob("*/app/src/main/res/layout/activity_main.xml"):
+              parent = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(sub)))))
+              if parent and parent != ".":
+                  os.system(f"cp -rn '{parent}/.' .")
 
-          f2="app/src/main/java/com/pulsemusic/app/player/PlayerController.kt"
-          if [ -f "$f2" ]; then
-            sed -i 's/AudioDeviceInfo\.TYPE_BLUETOOTH_BLE/AudioDeviceInfo.TYPE_BLUETOOTH_A2DP/g' "$f2"
-          fi
+          for xml_path in glob.glob("**/res/layout/activity_main.xml", recursive=True):
+              with open(xml_path, "r", encoding="utf-8") as f:
+                  content = f.read()
+              new_content = content.replace("android:layout_constraint", "app:layout_constraint").replace(
+                  "android:singleSelection", "app:singleSelection"
+              )
+              if new_content != content:
+                  with open(xml_path, "w", encoding="utf-8") as f:
+                      f.write(new_content)
+                  print("Patched XML:", xml_path)
+
+          for kt_path in glob.glob("**/OnlineMusicService.kt", recursive=True):
+              with open(kt_path, "r", encoding="utf-8") as f:
+                  s = f.read()
+              s2 = s.replace("[^a-zA-Z0-9._\\- ]", "[^a-zA-Z0-9._ -]")
+              if s2 != s:
+                  with open(kt_path, "w", encoding="utf-8") as f:
+                      f.write(s2)
+                  print("Patched Kotlin:", kt_path)
+
+          for pc_path in glob.glob("**/PlayerController.kt", recursive=True):
+              with open(pc_path, "r", encoding="utf-8") as f:
+                  s = f.read()
+              s2 = s.replace("AudioDeviceInfo.TYPE_BLUETOOTH_BLE", "AudioDeviceInfo.TYPE_BLUETOOTH_A2DP")
+              if s2 != s:
+                  with open(pc_path, "w", encoding="utf-8") as f:
+                      f.write(s2)
+                  print("Patched PlayerController:", pc_path)
+          EOF
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
